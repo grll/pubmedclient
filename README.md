@@ -26,31 +26,36 @@ pip install pubmedclient
 warning: without api key, you can only make 3 requests per second per IP.
 
 ```python
-from pubmedclient import pubmedclient_client
+from pubmedclient.models import EFetchRequest, EInfoRequest, ESearchRequest
+from pubmedclient.sdk import efetch, einfo, esearch, pubmedclient_client
 
 # this is a thin wrapper around httpx
 # with a few headers set for Entrez API
-async with pubmedclient_client() as client:
+async def main():
+    async with pubmedclient_client() as client:
+        # get the name of all available databases via EInfo
+        params = EInfoRequest()
+        response = await einfo(client, params)
+        print(response)
 
-    # get the name of all available databases via EInfo
-    params = EInfoRequest()
-    response = await einfo(client, params)
-    print(response)
+        # get info about pubmed database
+        params = EInfoRequest(db="pubmed")
+        response = await einfo(client, params)
+        print(response)
 
-    # get info about pubmed database
-    params = EInfoRequest(db="pubmed")
-    response = await einfo(client, params)
-    print(response)
+        # search for articles about asthma in the pubmed database
+        params = ESearchRequest(db="pubmed", query="asthma")
+        response = await esearch(client, params)
+        print(response)
 
-    # search for articles about asthma in the pubmed database
-    params = ESearchRequest(db="pubmed", term="asthma")
-    response = await esearch(client, params)
-    print(response)
+        # fetch the abstract for one of the returned id
+        params = EFetchRequest(db="pubmed", id="39737528", rettype="abstract", retmode="text")
+        response = await efetch(client, params)
+        print(response)
 
-    # fetch the abstract for one of the returned id
-    params = EFetchRequest(db="pubmed", id="39737528", rettype="abstract", retmode="text")
-    response = await efetch(client, params)
-    print(response)
+if __name__ == "__main__":
+    import asyncio
+    asyncio.run(main())
 ```
 
 ## Development
