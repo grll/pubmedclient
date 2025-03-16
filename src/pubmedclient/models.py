@@ -287,7 +287,7 @@ class ESearchRequest(BaseModel, use_enum_values=True, validate_default=True):
         Db.PUBMED,
         description="Database to search. Value must be a valid Entrez database name",
     )
-    term: str = Field(
+    query: str = Field(
         ...,
         description="""Entrez text query. All special characters must be URL encoded. 
         Spaces may be replaced by '+' signs. For very long queries (more than several 

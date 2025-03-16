@@ -132,7 +132,10 @@ async def esearch(client: httpx.AsyncClient, params: ESearchRequest) -> ESearchR
 
     # Build query parameters
     query_params = params.model_dump(exclude_none=True)
-
+    
+    if 'query' in query_params:
+        query_params['term'] = query_params.pop('query')
+    
     response = await client.get(base_url, params=query_params)
     response.raise_for_status()
 
