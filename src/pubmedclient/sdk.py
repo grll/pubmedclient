@@ -1,5 +1,6 @@
 import logging
 from contextlib import asynccontextmanager
+from typing import Optional
 
 import httpx
 
@@ -19,15 +20,26 @@ BASE_URL = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils"
 
 
 @asynccontextmanager
-async def pubmedclient_client() -> httpx.AsyncClient:
+async def pubmedclient_client(
+    tool: str, email: str, api_key: Optional[str] = None
+) -> httpx.AsyncClient:
     """
     Context manager to create an async client with default headers for NCBI Entrez API.
+
+    Args:
+        tool: Name of application making the E-utility call. Value must be a string with no internal spaces.
+        email: E-mail address of the E-utility user. Value must be a string with no internal spaces, and should be a valid e-mail address.
+        api_key: Optional NCBI API key for higher rate limits. Use this if requesting more than 3 times per second.
     """
     headers = {
-        "tool": "pubmedclient",
-        "email": "guillaume.raille@gmail.com",
+        "tool": tool,
+        "email": email,
     }
-    async with httpx.AsyncClient(headers=headers) as client:
+
+    params = {}
+    if api_key:
+        params["api_key"] = api_key
+    async with httpx.AsyncClient(headers=headers, params=params) as client:
         yield client
 
 
@@ -215,11 +227,17 @@ async def efetch(client: httpx.AsyncClient, params: EFetchRequest) -> str:
 
 if __name__ == "__main__":
     import asyncio
+    import os
 
     logging.basicConfig(level=logging.INFO)
 
     async def main():
-        async with pubmedclient_client() as client:
+        api_key = os.getenv("NCBI_API_KEY")
+        tool = "pubmedclient"
+        email = "test@example.com"
+        async with pubmedclient_client(
+            tool=tool, email=email, api_key=api_key
+        ) as client:
             # Get info about pubmed database
             params = EInfoRequest(db="pubmed", version="2.0")
             response = await einfo(client, params)

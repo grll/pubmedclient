@@ -2,14 +2,14 @@
 
 [PubMed](https://pubmed.ncbi.nlm.nih.gov/) is a database of over 37 million citations for biomedical literature from MEDLINE, life science journals, and online books. Citations may include links to full text content from PubMed Central and publisher web sites.
 
-PubMed Client is a simple open-source Python client for calling the NCBI PubMed API. 
+PubMed Client is a simple open-source Python client for calling the NCBI PubMed API.
 
 At the moment, the SDK mostly wraps around Entrez 'E-Utilities' API.
 
-See for more details on the E-Utilities API from PubMed: 
+See for more details on the E-Utilities API from PubMed:
 
-* [A General Introduction to the E-utilities](https://www.ncbi.nlm.nih.gov/books/NBK25497/)
-* [The E-utilities In-Depth: Parameters, Syntax and More](https://www.ncbi.nlm.nih.gov/books/NBK25499/)
+- [A General Introduction to the E-utilities](https://www.ncbi.nlm.nih.gov/books/NBK25497/)
+- [The E-utilities In-Depth: Parameters, Syntax and More](https://www.ncbi.nlm.nih.gov/books/NBK25499/)
 
 ## Installation
 
@@ -26,11 +26,17 @@ pip install pubmedclient
 warning: without api key, you can only make 3 requests per second per IP.
 
 ```python
+import os
 from pubmedclient import pubmedclient_client
+
+tool = "pubmedclient" #name for application
+email = "test@example.com" #must be valid email
+api_key = os.getenv("NCBI_API_KEY") # required if making more than 3 requests per second
+
 
 # this is a thin wrapper around httpx
 # with a few headers set for Entrez API
-async with pubmedclient_client() as client:
+async with pubmedclient_client(tool, email, api_key=api_key) as client:
 
     # get the name of all available databases via EInfo
     params = EInfoRequest()
@@ -69,4 +75,3 @@ pip install -e .
 The API coverage is far from complete.
 
 We welcome contributions. Please feel free to open an issue or a PR.
-
