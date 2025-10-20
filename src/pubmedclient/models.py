@@ -369,6 +369,37 @@ class ESearchRequest(BaseModel, use_enum_values=True, validate_default=True):
     )
 
 
+class ELinkCmd(str, Enum):
+    """Command mode for ELink"""
+
+    """ (Default) Returns linked UIDs in db """
+    NEIGHBOR = "neighbor"
+
+    """ Returns linked UIDs and similarity scores """
+    NEIGHBOR_SCORE = "neighbor_score"
+
+    """ Posts linked UIDs to History server """
+    NEIGHBOR_HISTORY = "neighbor_history"
+
+    """ Lists all available links for UIDs """
+    ACHECK = "acheck"
+
+    """ Checks for computational neighbors in the same db """
+    NCHECK = "ncheck"
+
+    """ Checks for external LinkOuts """
+    LCHECK = "lcheck"
+
+    """ Lists non-library LinkOut URLs """
+    LLINKS = "llinks"
+
+    """ Lists all LinkOut URLs (including libraries) """
+    LLINKSLIB = "llinkslib"
+
+    """ Lists primary LinkOut provider URLs """
+    PRLINKS = "prlinks"
+
+
 class Translation(BaseModel):
     """
     Translation of search terms to database-specific syntax
@@ -623,6 +654,134 @@ class EFetchResponse(BaseModel):
 
     Due to the variable response format, this base model should be extended
     for specific database/format combinations.
+    """
+
+    pass  # Specific response formats should extend this base class
+
+
+class ELinkRequest(BaseModel, use_enum_values=True, validate_default=True):
+    """
+    Request parameters for NCBI ELink API
+
+    Functions:
+    - Returns UIDs linked to an input set of UIDs
+    - Checks for the existence of links
+    - Lists LinkOut URLs
+
+    Examples:
+        >>> # Link from protein to gene for specific IDs
+        >>> ELinkRequest(
+        ...     dbfrom="protein",
+        ...     db="gene",
+        ...     id="15718680,157427902"
+        ... )
+
+        >>> # Find related articles (neighbors) in PubMed
+        >>> ELinkRequest(
+        ...     dbfrom="pubmed",
+        ...     db="pubmed",
+        ...     id="20210808",
+        ...     cmd="neighbor_score"
+        ... )
+
+        >>> # Post linked UIDs to history
+        >>> ELinkRequest(
+        ...     dbfrom="protein",
+        ...     db="gene",
+        ...     id="15718680",
+        ...     cmd="neighbor_history"
+        ... )
+
+        >>> # Check all available links for a protein ID
+        >>> ELinkRequest(
+        ...     dbfrom="protein",
+        ...     id="15718680",
+        ...     cmd="acheck"
+        ... )
+    """
+
+    db: Optional[Db] = Field(
+        Db.PUBMED,
+        description="Destination database for the link operation. Default: 'pubmed'",
+    )
+    dbfrom: Optional[Db] = Field(
+        Db.PUBMED,
+        description="Origin database of the link operation. Default: 'pubmed'",
+    )
+    cmd: ELinkCmd = Field(
+        ELinkCmd.NEIGHBOR,
+        description="ELink command mode specifying the function to perform",
+    )
+    id: Optional[str] = Field(
+        None,
+        description="""UID list. Either a single UID or a comma-delimited list of UIDs. 
+        All UIDs must be from the specified database (dbfrom). 
+        Required if not using history server.""",
+    )
+    query_key: Optional[int] = Field(
+        None,
+        description="Query key from history server. Must be used with WebEnv.",
+    )
+    WebEnv: Optional[str] = Field(
+        None,
+        description="Web environment string from history server. Must be used with query_key.",
+    )
+    retmode: RetMode = Field(
+        RetMode.JSON,
+        description="Retrieval type. 'json' is supported. Default is 'xml' from API, but we default to 'json'.",
+    )
+    idtype: Optional[Literal["acc"]] = Field(
+        None,
+        description="Specifies to return accession.version IDs instead of GIs for sequence databases.",
+    )
+    linkname: Optional[str] = Field(
+        None,
+        description="Name of the Entrez link to retrieve (e.g., 'protein_gene_protss'). Only for cmd=neighbor or neighbor_history.",
+    )
+    term: Optional[str] = Field(
+        None,
+        description="Entrez query to limit the output set of linked UIDs. Only functions when db and dbfrom are the same.",
+    )
+    holding: Optional[str] = Field(
+        None,
+        description="Abbreviation of LinkOut provider. Only for cmd=llinks or llinkslib.",
+    )
+    datetype: Optional[Literal["mdat", "pdat", "edat"]] = Field(
+        None,
+        description="Type of date to limit search (e.g., 'pdat' for publication date). Only for cmd=neighbor/neighbor_history and dbfrom=pubmed.",
+    )
+    reldate: Optional[int] = Field(
+        None,
+        description="When set to n, returns items with datetype within the last n days.",
+    )
+    mindate: Optional[str] = Field(
+        None,
+        description="Start date for date range. Format: YYYY/MM/DD. Must be used with maxdate.",
+    )
+    maxdate: Optional[str] = Field(
+        None,
+        description="End date for date range. Format: YYYY/MM/DD. Must be used with mindate.",
+    )
+
+
+class ELinkResponse(BaseModel):
+    """
+    Response from NCBI ELink API
+
+    The response format varies significantly based on:
+    - The command used (cmd parameter)
+    - The databases being linked (db and dbfrom)
+
+    Common response types:
+    - List of linked UIDs (cmd=neighbor)
+    - UIDs with similarity scores (cmd=neighbor_score)
+    - History server info (cmd=neighbor_history)
+    - List of available links (cmd=acheck)
+    - LinkOut URLs (cmd=llinks, llinkslib, prlinks)
+
+    Due to the highly variable response format, this base model is a
+    placeholder. The raw JSON/XML response should be parsed based on
+    the specific ELinkRequest 'cmd' used.
     """
 
     pass  # Specific response formats should extend this base class

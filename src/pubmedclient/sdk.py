@@ -11,6 +11,7 @@ from pubmedclient.models import (
     ESearchResponse,
     RetMode,
     EFetchRequest,
+    ELinkRequest,
 )
 
 log = logging.getLogger(__file__)
@@ -215,6 +216,69 @@ async def efetch(client: httpx.AsyncClient, params: EFetchRequest) -> str:
         - Some sequence records without GI numbers can only be retrieved by accession
     """
     base_url = f"{BASE_URL}/efetch.fcgi"
+
+    # Build query parameters
+    query_params = params.model_dump(exclude_none=True)
+
+    response = await client.get(base_url, params=query_params)
+    response.raise_for_status()
+
+    return response.text
+
+
+async def elink(client: httpx.AsyncClient, params: ELinkRequest) -> str:
+    """
+    Query NCBI ELink API to find linked UIDs or related information.
+
+    Returns UIDs linked to an input set of UIDs, checks for links,
+    or lists LinkOut URLs, depending on the 'cmd' parameter.
+
+    Args:
+        client: an httpx.AsyncClient used to make the request
+        params: ELinkRequest model containing query parameters
+
+    Returns:
+        Raw response text in the requested format (JSON, XML, etc.)
+        Note: Due to highly variable response formats based on the 'cmd' parameter,
+        the raw text is returned for parsing by format-specific handlers.
+
+    Examples:
+        >>> # Link from protein to gene
+        >>> response = await elink(client,
+        ...     ELinkRequest(
+        ...         dbfrom="protein",
+        ...         db="gene",
+        ...         id="15718680,157427902"
+        ...     )
+        ... )
+
+        >>> # Find related articles in PubMed (JSON response)
+        >>> response_text = await elink(client,
+        ...     ELinkRequest(
+        ...         dbfrom="pubmed",
+        ...         db="pubmed",
+        ...         id="20210808",
+        ...         cmd="neighbor_score",
+        ...         retmode="json"
+        ...     )
+        ... )
+
+        >>> # Check for LinkOuts (JSON response)
+        >>> response_text = await elink(client,
+        ...     ELinkRequest(
+        ...         dbfrom="protein",
+        ...         id="15718680",
+        ...         cmd="lcheck",
+        ...         retmode="json"
+        ...     )
+        ... )
+
+    Notes:
+        - Base URL: https://eutils.ncbi.nlm.nih.gov/entrez/eutils/elink.fcgi
+        - The response structure is highly dependent on the 'cmd' parameter.
+        - We default to JSON retmode, but XML is also supported by the API.
+    """
+    base_url = f"{BASE_URL}/elink.fcgi"
 
     # Build query parameters
     query_params = params.model_dump(exclude_none=True)
