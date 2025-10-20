@@ -6,7 +6,7 @@ see: https://www.ncbi.nlm.nih.gov/books/NBK25499/
 """
 
 from enum import Enum
-from typing import Literal, Optional
+from typing import Literal, Optional, List, Union
 
 from pydantic import BaseModel, Field
 
@@ -712,11 +712,12 @@ class ELinkRequest(BaseModel, use_enum_values=True, validate_default=True):
         ELinkCmd.NEIGHBOR,
         description="ELink command mode specifying the function to perform",
     )
-    id: Optional[str] = Field(
+    id: Optional[Union[str, List[str]]] = Field(
         None,
-        description="""UID list. Either a single UID or a comma-delimited list of UIDs. 
-        All UIDs must be from the specified database (dbfrom). 
-        Required if not using history server.""",
+        description="""UID list. Can be a single UID string, a comma-delimited string,
+            or a list of UID strings. If a list is provided, multiple 'id' parameters
+            will be sent in the request for one-to-one mapping in the response.
+            Required if not using history server.""",
     )
     query_key: Optional[int] = Field(
         None,
