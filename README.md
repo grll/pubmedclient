@@ -14,7 +14,7 @@ See for more details on the E-Utilities API from PubMed:
 ## Installation
 
 ```bash
-# recommended uv, will add pubmesdk to your uv project
+# recommended uv, will add pubmedclient to your uv project
 uv add pubmedclient
 
 # or pip
@@ -69,4 +69,3 @@ pip install -e .
 The API coverage is far from complete.
 
 We welcome contributions. Please feel free to open an issue or a PR.
-
